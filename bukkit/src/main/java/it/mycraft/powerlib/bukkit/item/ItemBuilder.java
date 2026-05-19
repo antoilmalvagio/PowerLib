@@ -19,6 +19,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -395,9 +396,12 @@ public class ItemBuilder implements Cloneable {
         amount = 1;
         metadata = (short) 3;
 
-        SkullMeta skullMeta = (SkullMeta) new ItemStack(Material.getMaterial(material)).getItemMeta();
-        skullMeta.setOwningPlayer(Bukkit.getOfflinePlayer(uuid));
-        this.skullMeta = skullMeta;
+        Player onlinePlayer = Bukkit.getPlayer(uuid);
+        if (onlinePlayer != null && onlinePlayer.isOnline()) {
+            SkullMeta skullMeta = (SkullMeta) new ItemStack(Material.getMaterial(material)).getItemMeta();
+            skullMeta.setOwningPlayer(onlinePlayer);
+            this.skullMeta = skullMeta;
+        }
         return this;
     }
 
@@ -500,6 +504,10 @@ public class ItemBuilder implements Cloneable {
 
         ItemMeta itemMeta = itemStack.getItemMeta();
         if (itemMeta != null) {
+            if (skullMeta != null && itemStack.getType() == Material.PLAYER_HEAD) {
+                itemMeta = skullMeta;
+            }
+
             if (name != null && !name.isEmpty()) {
                 itemMeta.setDisplayName(name);
             }
@@ -589,7 +597,15 @@ public class ItemBuilder implements Cloneable {
      * @return The ItemStack
      */
     public ItemBuilder setPlayerHead(String playerName) {
-        return setPlayerSkin(Bukkit.getOfflinePlayer(playerName).getUniqueId());
+        Player onlinePlayer = Bukkit.getPlayerExact(playerName);
+        if (onlinePlayer == null) {
+            int version = ReflectionAPI.getNumericalVersion();
+            material = version >= 13 ? "PLAYER_HEAD" : "SKULL_ITEM";
+            amount = 1;
+            metadata = (short) 3;
+            return this;
+        }
+        return setPlayerSkin(onlinePlayer.getUniqueId());
     }
 
     /**
