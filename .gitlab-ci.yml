@@ -1,0 +1,21 @@
+image: maven:3-amazoncorretto-21
+
+variables:
+  MAVEN_CLI_OPTS: "-s .m2/settings.xml --batch-mode"
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+
+cache:
+  paths:
+  - .m2/repository/
+  - target/
+
+stages:
+  - deploy
+
+codedeploy:
+  tags:
+  - jdk21
+  stage: deploy
+  script:
+  - mvn $MAVEN_CLI_OPTS clean deploy -pl common,bukkit -DskipTests
+  - echo "Deployed powerlib-common and powerlib-bukkit to Novaverse Nexus"

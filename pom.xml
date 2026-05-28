@@ -28,12 +28,12 @@
 
     <distributionManagement>
         <repository>
-            <id>codemc-releases</id>
-            <url>https://repo.codemc.io/repository/maven-releases/</url>
+            <id>novaverse-releases</id>
+            <url>https://repo.novaverse.it/repository/maven-releases/</url>
         </repository>
         <snapshotRepository>
-            <id>codemc-snapshots</id>
-            <url>https://repo.codemc.io/repository/maven-snapshots/</url>
+            <id>novaverse-snapshots</id>
+            <url>https://repo.novaverse.it/repository/maven-snapshots/</url>
         </snapshotRepository>
     </distributionManagement>
 
