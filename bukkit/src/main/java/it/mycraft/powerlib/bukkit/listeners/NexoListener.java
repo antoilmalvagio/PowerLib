@@ -211,7 +211,7 @@ public class NexoListener implements Listener {
             Player player = invoke(event, "getPlayer", Player.class);
             Object mechanic = invoke(event, "getMechanic", Object.class);
             Object baseEntity = invoke(event, "getBaseEntity", Object.class);
-            if (mechanic == null || baseEntity == null) {
+            if (player == null || mechanic == null || baseEntity == null) {
                 return;
             }
 

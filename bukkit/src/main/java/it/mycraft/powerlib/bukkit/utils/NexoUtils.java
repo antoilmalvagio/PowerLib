@@ -34,7 +34,7 @@ public class NexoUtils {
     private static Method nexoBlockFromBlock;
     private static Method nexoIdFromItem;
     private static Method nexoItemFromId;
-    private static String lastFurnitureError = "";
+    private static final ThreadLocal<String> lastFurnitureError = ThreadLocal.withInitial(() -> "");
 
     static {
         loadReflection();
@@ -161,13 +161,13 @@ public class NexoUtils {
     }
 
     public static boolean replaceFurniture(Object furniture, Location location, String newFurnitureId, Player player) {
-        lastFurnitureError = "";
+        lastFurnitureError.set("");
         if (newFurnitureId == null || newFurnitureId.isEmpty() || location == null || location.getWorld() == null) {
-            lastFurnitureError = "invalid target id or location";
+            lastFurnitureError.set("invalid target id or location");
             return false;
         }
         if (!isFurniture(newFurnitureId)) {
-            lastFurnitureError = "target id is not registered as a Nexo furniture: " + newFurnitureId;
+            lastFurnitureError.set("target id is not registered as a Nexo furniture: " + newFurnitureId);
             return false;
         }
 
@@ -180,8 +180,8 @@ public class NexoUtils {
         float yaw = placeLocation.getYaw();
 
         if (!removeFurniture(baseEntity, location, player)) {
-            if (lastFurnitureError.isEmpty()) {
-                lastFurnitureError = "could not remove old furniture";
+            if (lastFurnitureError.get().isEmpty()) {
+                lastFurnitureError.set("could not remove old furniture");
             }
             return false;
         }
@@ -191,13 +191,13 @@ public class NexoUtils {
 
     public static boolean updateFurnitureDisplay(ItemDisplay baseEntity, String newFurnitureId) {
         if (baseEntity == null || newFurnitureId == null || newFurnitureId.isEmpty()) {
-            lastFurnitureError = "invalid display entity or target id";
+            lastFurnitureError.set("invalid display entity or target id");
             return false;
         }
 
         ItemStack newItem = itemStackFromNexoId(newFurnitureId);
         if (newItem == null) {
-            lastFurnitureError = "could not build Nexo item for furniture id: " + newFurnitureId;
+            lastFurnitureError.set("could not build Nexo item for furniture id: " + newFurnitureId);
             return false;
         }
 
@@ -207,14 +207,14 @@ public class NexoUtils {
             invokeNexoFurnitureUpdater(nexoUpdateFurniture, baseEntity);
             return true;
         } catch (Exception ex) {
-            lastFurnitureError = "error while updating furniture display to " + newFurnitureId
-                    + ": " + ex.getClass().getSimpleName();
+            lastFurnitureError.set("error while updating furniture display to " + newFurnitureId
+                    + ": " + ex.getClass().getSimpleName());
             return false;
         }
     }
 
     public static String getLastFurnitureError() {
-        return lastFurnitureError;
+        return lastFurnitureError.get();
     }
 
     public static boolean isFurniture(String furnitureId) {
@@ -231,7 +231,7 @@ public class NexoUtils {
 
     public static boolean placeFurniture(String furnitureId, Location location, float yaw, BlockFace blockFace) {
         if (nexoPlaceWithYaw == null || furnitureId == null || furnitureId.isEmpty() || location == null) {
-            lastFurnitureError = "No compatible NexoFurniture.place(String, Location, yaw/Rotation, BlockFace) method is available";
+            lastFurnitureError.set("No compatible NexoFurniture.place(String, Location, yaw/Rotation, BlockFace) method is available");
             return false;
         }
 
@@ -239,11 +239,11 @@ public class NexoUtils {
             Object rotationArgument = placeRotationArgument(nexoPlaceWithYaw, yaw);
             Object placed = nexoPlaceWithYaw.invoke(null, furnitureId, location, rotationArgument, blockFace == null ? BlockFace.UP : blockFace);
             if (placed == null) {
-                lastFurnitureError = "Nexo returned null while placing " + furnitureId;
+                lastFurnitureError.set("Nexo returned null while placing " + furnitureId);
             }
             return placed != null;
         } catch (Exception ex) {
-            lastFurnitureError = "error while placing " + furnitureId + ": " + ex.getClass().getSimpleName();
+            lastFurnitureError.set("error while placing " + furnitureId + ": " + ex.getClass().getSimpleName());
             return false;
         }
     }
@@ -275,7 +275,7 @@ public class NexoUtils {
             }
         }
 
-        lastFurnitureError = "Nexo remove returned false for " + describeFurniture(furniture, location);
+        lastFurnitureError.set("Nexo remove returned false for " + describeFurniture(furniture, location));
         return false;
     }
 

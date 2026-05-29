@@ -10,12 +10,39 @@ cache:
   - target/
 
 stages:
+  - build
+  - test
+  - package
   - deploy
+
+codebuild:
+  tags:
+  - jdk21
+  stage: build
+  script:
+  - mvn $MAVEN_CLI_OPTS compile
+
+codetest:
+  tags:
+  - jdk21
+  stage: test
+  script:
+  - mvn $MAVEN_CLI_OPTS test
+
+codepackage:
+  tags:
+  - jdk21
+  stage: package
+  script:
+  - mvn $MAVEN_CLI_OPTS package -DskipTests
 
 codedeploy:
   tags:
   - jdk21
   stage: deploy
+  only:
+  - main
+  - master
   script:
-  - mvn $MAVEN_CLI_OPTS clean deploy -pl common,bukkit -DskipTests
-  - echo "Deployed powerlib-common and powerlib-bukkit to Novaverse Nexus"
+  - mvn $MAVEN_CLI_OPTS clean deploy
+  - echo "Deployed powerlib to Novaverse Nexus"
