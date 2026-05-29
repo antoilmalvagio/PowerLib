@@ -1,9 +1,11 @@
 package it.mycraft.powerlib.bukkit.listeners;
 
 import it.mycraft.powerlib.bukkit.events.NexoFurnitureInteractEvent;
+import it.mycraft.powerlib.bukkit.events.NexoFurniturePlaceEvent;
 import it.mycraft.powerlib.bukkit.utils.NexoUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
@@ -16,6 +18,7 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.plugin.EventExecutor;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
 import java.lang.reflect.Method;
@@ -35,6 +38,7 @@ public class NexoListener implements Listener {
         this.plugin = plugin;
         Bukkit.getPluginManager().registerEvents(this, plugin);
         registerNativeNexoFurnitureInteractEvent();
+        registerNativeNexoFurniturePlaceEvent();
         registerNativeNexoFurnitureBreakEvent();
         plugin.getLogger().info("[PowerLib] Nexo Furniture Bridge enabled.");
     }
@@ -71,6 +75,37 @@ public class NexoListener implements Listener {
     }
 
     @SuppressWarnings("unchecked")
+    private void registerNativeNexoFurniturePlaceEvent() {
+        try {
+            Class<?> nativeEventClass = Class.forName("com.nexomc.nexo.api.events.furniture.NexoFurniturePlaceEvent");
+            if (!Event.class.isAssignableFrom(nativeEventClass)) {
+                return;
+            }
+
+            EventExecutor executor = (listener, event) -> {
+                if (!nativeEventClass.isInstance(event)) {
+                    return;
+                }
+                handleNativeNexoFurniturePlaceEvent(event);
+            };
+
+            Bukkit.getPluginManager().registerEvent(
+                    (Class<? extends Event>) nativeEventClass,
+                    this,
+                    EventPriority.NORMAL,
+                    executor,
+                    plugin,
+                    true
+            );
+            plugin.getLogger().info("[PowerLib] Native Nexo furniture place event hooked.");
+        } catch (ClassNotFoundException ignored) {
+            plugin.getLogger().info("[PowerLib] Native Nexo furniture place event not found.");
+        } catch (Exception ex) {
+            plugin.getLogger().log(Level.WARNING, "[PowerLib] Could not hook native Nexo furniture place event.", ex);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
     private void registerNativeNexoFurnitureBreakEvent() {
         try {
             Class<?> nativeEventClass = Class.forName("com.nexomc.nexo.api.events.furniture.NexoFurnitureBreakEvent");
@@ -98,6 +133,39 @@ public class NexoListener implements Listener {
             plugin.getLogger().info("[PowerLib] Native Nexo furniture break event not found.");
         } catch (Exception ex) {
             plugin.getLogger().log(Level.WARNING, "[PowerLib] Could not hook native Nexo furniture break event.", ex);
+        }
+    }
+
+    private void handleNativeNexoFurniturePlaceEvent(Event event) {
+        try {
+            EquipmentSlot hand = invoke(event, "getHand", EquipmentSlot.class);
+            if (hand != null && hand != EquipmentSlot.HAND) {
+                return;
+            }
+
+            Player player = invoke(event, "getPlayer", Player.class);
+            Object mechanic = invoke(event, "getMechanic", Object.class);
+            Object baseEntity = invoke(event, "getBaseEntity", Object.class);
+            Block block = invoke(event, "getBlock", Block.class);
+            ItemStack itemInHand = invoke(event, "getItemInHand", ItemStack.class);
+            if (player == null || mechanic == null || baseEntity == null) {
+                return;
+            }
+
+            String furnitureId = invokeString(mechanic, "getItemID");
+            if (furnitureId == null || furnitureId.isEmpty()) {
+                return;
+            }
+
+            NexoFurniturePlaceEvent powerEvent =
+                    new NexoFurniturePlaceEvent(player, furnitureId, baseEntity, block, itemInHand, hand);
+            Bukkit.getPluginManager().callEvent(powerEvent);
+
+            if (powerEvent.isCancelled() && event instanceof Cancellable cancellable) {
+                cancellable.setCancelled(true);
+            }
+        } catch (Exception ex) {
+            plugin.getLogger().log(Level.WARNING, "Error handling native Nexo furniture place", ex);
         }
     }
 
