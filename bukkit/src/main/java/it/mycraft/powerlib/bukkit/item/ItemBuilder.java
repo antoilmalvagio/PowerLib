@@ -3,8 +3,8 @@ package it.mycraft.powerlib.bukkit.item;
 import com.google.common.base.Enums;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
-import de.tr7zw.changeme.nbtapi.NBTCompound;
-import de.tr7zw.changeme.nbtapi.NBTItem;
+import de.tr7zw.changeme.nbtapi.NBT;
+import de.tr7zw.changeme.nbtapi.iface.ReadWriteNBT;
 import dev.lone.itemsadder.api.CustomStack;
 import it.mycraft.powerlib.bukkit.config.ConfigurationAdapter;
 import it.mycraft.powerlib.bukkit.reflection.ReflectionAPI;
@@ -385,201 +385,6 @@ public class ItemBuilder implements Cloneable {
     }
 
     /**
-     * @param duration  The duration measured in ticks
-     * @param level     The amplifier
-     * @param overwrite true if any existing effect of the same type should be
-     *                  overwritten
-     * @return The ItemBuilder
-     */
-    public ItemBuilder setPotionEffect(PotionEffectType type, int duration, int level, boolean overwrite) {
-        return setPotionEffect(type, duration, level, overwrite, true, true);
-    }
-
-    /**
-     * Sets the potion's effect
-     *
-     * @param type      The potion effect type to add
-     * @param duration  The duration measured in ticks
-     * @param level     The amplifier
-     * @param overwrite true if any existing effect of the same type should be
-     *                  overwritten
-     * @param ambient   The ambient status
-     * @return The ItemBuilder
-     */
-    public ItemBuilder setPotionEffect(PotionEffectType type, int duration, int level, boolean overwrite,
-            boolean ambient) {
-        return setPotionEffect(type, duration, level, overwrite, ambient, true);
-    }
-
-    /**
-     * Sets the potion's effect
-     *
-     * @param type      The potion effect type to add
-     * @param duration  The duration measured in ticks
-     * @param level     The amplifier
-     * @param overwrite true if any existing effect of the same type should be
-     *                  overwritten
-     * @param ambient   The ambient status
-     * @param particles The particle status
-     * @return The ItemBuilder
-     */
-    public ItemBuilder setPotionEffect(PotionEffectType type, int duration, int level, boolean overwrite,
-            boolean ambient, boolean particles) {
-        potions.put(new PotionEffect(type, duration, (level - 1), overwrite, ambient), particles);
-        return this;
-    }
-
-    /**
-     * Sets the item's amount
-     *
-     * @param amount The amount
-     * @return The ItemBuilder
-     */
-    public ItemBuilder setAmount(int amount) {
-        this.amount = amount;
-        return this;
-    }
-
-    /**
-     * Dets the item's metadata (for older Minecraft versions)
-     *
-     * @param metadata The metadata
-     * @return The ItemBuilder
-     */
-    public ItemBuilder setMetaData(short metadata) {
-        this.metadata = metadata;
-        return this;
-    }
-
-    /**
-     * Sets the item's itemGlowing
-     *
-     * @param itemGlowing True to set item itemGlowing
-     * @return The ItemBuilder
-     */
-    public ItemBuilder setGlowing(boolean itemGlowing) {
-        this.glowing = itemGlowing;
-        return this;
-    }
-
-    public ItemBuilder setCustomModelData(int customModelData) {
-        this.customModelData = customModelData;
-        return this;
-    }
-
-    /**
-     * Sets a persistent data to the item
-     *
-     * @param key   The key
-     * @param type  The type
-     * @param value The value
-     * @param <T>   The type of the value
-     * @param <Z>   The type of the primary data
-     * @return The ItemBuilder
-     */
-    public <T, Z> ItemBuilder setPersistentData(NamespacedKey key, PersistentDataType<T, Z> type, Z value) {
-        persistentData.put(key, new Pair<>(type, value));
-        return this;
-    }
-
-    /**
-     * Clones another itemstack into the builder and stores its data
-     *
-     * @param itemStack The ItemStack to clone
-     * @return The ItemBuilder
-     */
-    public ItemBuilder clone(ItemStack itemStack) {
-        if (itemStack == null || itemStack.getType() == Material.AIR) {
-            return this;
-        }
-
-        this.baseItemStack = itemStack.clone();
-        ItemMeta itemMeta = itemStack.getItemMeta();
-        material = itemStack.getType().toString();
-        amount = itemStack.getAmount();
-        metadata = itemStack.getDurability();
-
-        if (itemMeta == null) {
-            material = "AIR";
-            name = null;
-            lore.clear();
-            enchantments.clear();
-            potions.clear();
-            placeholders.clear();
-            return this;
-        }
-
-        name = itemMeta.getDisplayName();
-        if (itemMeta.hasLore())
-            lore = itemMeta.getLore();
-
-        if (itemMeta.hasEnchants() && itemMeta.getItemFlags().contains(ItemFlag.HIDE_ENCHANTS))
-            glowing = true;
-
-        if (itemMeta.hasCustomModelData()) {
-            customModelData = itemMeta.getCustomModelData();
-        }
-
-        if (itemMeta instanceof PotionMeta) {
-            PotionMeta potionMeta = (PotionMeta) itemMeta;
-            for (PotionEffect potionEffect : potionMeta.getCustomEffects()) {
-                potions.put(potionEffect, true);
-            }
-        }
-
-        if (isUsingItemsAdder()) {
-            try {
-                Class<?> customStackClass = Class.forName("dev.lone.itemsadder.api.CustomStack");
-                java.lang.reflect.Method byItemStack = customStackClass.getMethod("byItemStack", ItemStack.class);
-                Object customStack = byItemStack.invoke(null, itemStack);
-                if (customStack != null) {
-                    java.lang.reflect.Method getNamespacedID = customStackClass.getMethod("getNamespacedID");
-                    String namespacedID = (String) getNamespacedID.invoke(customStack);
-                    if (namespacedID != null && namespacedID.contains(":")) {
-                        String[] split = namespacedID.split(":");
-                        itemsAdderData = new Pair<>(Optional.of(split[0]), Optional.of(split[1]));
-                    }
-                }
-            } catch (Exception ignored) {
-            }
-        }
-        return this;
-    }
-
-    /**
-     * Sets a custom skin to a skull
-     *
-     * @param itemBuilder The itemBuilder
-     * @param url         The minecraft.net url
-     * @return The skull with a non-player skin
-     */
-    private ItemStack setCustomSkin(ItemBuilder itemBuilder, String url) {
-        int version = ReflectionAPI.getNumericalVersion();
-        String material = version >= 13 ? "PLAYER_HEAD" : "SKULL_ITEM";
-        ItemStack skull = itemBuilder.setMaterial(material).setMetaData((byte) 3).setAmount(1).setName(name)
-                .setLore(lore).build();
-        SkullMeta skullMeta = (SkullMeta) skull.getItemMeta();
-
-        GameProfile profile = new GameProfile(UUID.randomUUID(), null);
-        byte[] encodedData;
-
-        encodedData = Base64.getEncoder().encode(String.format("{textures:{SKIN:{url:\"%s\"}}}", url).getBytes());
-
-        profile.getProperties().put("textures", new Property("textures", new String(encodedData)));
-        try {
-            Field profileField = skullMeta.getClass().getDeclaredField("profile");
-            profileField.setAccessible(true);
-            profileField.set(skullMeta, profile);
-        } catch (NoSuchFieldException | IllegalArgumentException | IllegalAccessException ex) {
-            new Message("Error while creating an head with custom skin!", "Message: " + ex.getMessage()).sendConsole();
-            return null;
-        }
-
-        skull.setItemMeta(skullMeta);
-        return skull;
-    }
-
-    /**
      * Sets a player's skin to a skull
      *
      * @param uuid The player's uuid
@@ -594,10 +399,35 @@ public class ItemBuilder implements Cloneable {
         org.bukkit.OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(uuid);
         if (offlinePlayer != null) {
             SkullMeta skullMeta = (SkullMeta) new ItemStack(Material.getMaterial(material)).getItemMeta();
-            skullMeta.setOwningPlayer(offlinePlayer);
+            applyOwner(skullMeta, offlinePlayer);
             this.skullMeta = skullMeta;
         }
         return this;
+    }
+
+    /**
+     * Applies a player's skin to the skull so it also renders when the player is offline.
+     * On Paper the textured profile is pulled from the local server cache and embedded into
+     * the item; on non-Paper platforms (or if anything fails) it falls back to the plain
+     * {@link SkullMeta#setOwningPlayer(org.bukkit.OfflinePlayer)} behaviour.
+     */
+    private static void applyOwner(SkullMeta skullMeta, org.bukkit.OfflinePlayer offlinePlayer) {
+        try {
+            Object profile = offlinePlayer.getClass().getMethod("getPlayerProfile").invoke(offlinePlayer);
+            try {
+                // PlayerProfile#completeFromCache(): no network, fills cached textures
+                profile.getClass().getMethod("completeFromCache").invoke(profile);
+            } catch (NoSuchMethodException ignored) {
+                // older Paper without completeFromCache(): keep whatever the profile already has
+            }
+            skullMeta.getClass()
+                    .getMethod("setPlayerProfile", Class.forName("com.destroystokyo.paper.profile.PlayerProfile"))
+                    .invoke(skullMeta, profile);
+        } catch (Throwable notPaper) {
+            skullMeta.setOwningPlayer(offlinePlayer);
+        }
+    }
+
     /**
      * Sets a custom RGB color to a leather armor
      *
@@ -742,13 +572,11 @@ public class ItemBuilder implements Cloneable {
 
         if (itemsAdderData.getLeft().isPresent() && itemsAdderData.getRight().isPresent()) {
             try {
-                // Apply ItemsAdder NBT in a safe way if possible, or just skip if it's already an ItemsAdder item
-                // Recent ItemsAdder versions might already have this from the initial construction
-                NBTItem nbtItem = new NBTItem(itemStack);
-                NBTCompound comp = nbtItem.getOrCreateCompound("itemsadder");
-                comp.setString("namespace", itemsAdderData.getLeft().get());
-                comp.setString("id", itemsAdderData.getRight().get());
-                nbtItem.applyNBT(itemStack);
+                NBT.modify(itemStack, nbt -> {
+                    ReadWriteNBT comp = nbt.getOrCreateCompound("itemsadder");
+                    comp.setString("namespace", itemsAdderData.getLeft().get());
+                    comp.setString("id", itemsAdderData.getRight().get());
+                });
             } catch (Exception e) {
                 Bukkit.getLogger().warning("Failed to apply ItemsAdder NBT: " + e.getMessage());
             }
@@ -797,7 +625,7 @@ public class ItemBuilder implements Cloneable {
             amount = 1;
             metadata = (short) 3;
             SkullMeta skullMeta = (SkullMeta) new ItemStack(Material.getMaterial(material)).getItemMeta();
-            skullMeta.setOwningPlayer(offlinePlayer);
+            applyOwner(skullMeta, offlinePlayer);
             this.skullMeta = skullMeta;
         }
         return this;
