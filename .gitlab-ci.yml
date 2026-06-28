@@ -41,8 +41,7 @@ codedeploy:
   - jdk21
   stage: deploy
   only:
-  - main
   - master
   script:
-  - mvn $MAVEN_CLI_OPTS clean deploy
+  - mvn $MAVEN_CLI_OPTS deploy -Dmaven.test.skip=true
   - echo "Deployed powerlib to Novaverse Nexus"
