@@ -22,6 +22,11 @@
             <id>bungeecord-repo</id>
             <url>https://oss.sonatype.org/content/repositories/snapshots</url>
         </repository>
+        <!-- Required for net.md-5:bungeecord-api dependency -->
+        <repository>
+            <id>spigotmc-snapshots</id>
+            <url>https://hub.spigotmc.org/nexus/content/repositories/snapshots/</url>
+        </repository>
         <repository>
             <id>paper</id>
             <url>https://repo.papermc.io/repository/maven-public/</url>
