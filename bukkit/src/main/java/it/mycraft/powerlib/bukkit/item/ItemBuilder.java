@@ -423,7 +423,8 @@ public class ItemBuilder implements Cloneable {
             skullMeta.getClass()
                     .getMethod("setPlayerProfile", Class.forName("com.destroystokyo.paper.profile.PlayerProfile"))
                     .invoke(skullMeta, profile);
-        } catch (Throwable notPaper) {
+        } catch (ReflectiveOperationException | LinkageError notPaper) {
+            // piattaforma non-Paper o profile API assente: fallback standard
             skullMeta.setOwningPlayer(offlinePlayer);
         }
     }
