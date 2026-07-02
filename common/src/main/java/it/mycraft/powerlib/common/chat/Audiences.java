@@ -8,6 +8,10 @@ public class Audiences {
     @Getter
     private static PlatformAudience platformAudience = null;
 
+    public static PlatformAudience getPlatformAudience() {
+        return platformAudience;
+    }
+
     static {
         switch (ServerAPI.getType()) {
             case BUKKIT:

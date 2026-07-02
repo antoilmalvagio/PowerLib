@@ -7,6 +7,10 @@ public class ServerAPI {
     @Getter
     private static ServerType type;
 
+    public static ServerType getType() {
+        return type;
+    }
+
     static {
         loadType();
     }
